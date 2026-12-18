@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateResource} from '../src/validation.js';
+const good={name:' Web API ',provider:'AWS',service:'EC2',region:'us-east-1',monthlyCost:25};
+test('accepts and trims a valid resource',()=>{const x=validateResource(good);assert.equal(x.value.name,'Web API')});
+test('rejects missing fields',()=>assert.match(validateResource({name:'a'}).error,/Missing/));
+test('rejects unknown fields and mass assignment',()=>assert.match(validateResource({...good,admin:true}).error,/Unknown/));
+test('rejects invalid provider',()=>assert.match(validateResource({...good,provider:'Other'}).error,/provider/));
+test('rejects negative cost',()=>assert.match(validateResource({...good,monthlyCost:-1}).error,/monthlyCost/));
+test('rejects NaN and infinity',()=>{assert.ok(validateResource({...good,monthlyCost:Infinity}).error);assert.ok(validateResource({...good,monthlyCost:NaN}).error)});
+test('rejects blank names',()=>assert.ok(validateResource({...good,name:'   '}).error));
+test('allows valid partial updates',()=>assert.deepEqual(validateResource({status:'Warning'},{partial:true}).value,{status:'Warning'}));
+test('rejects empty partial updates',()=>assert.ok(validateResource({},{partial:true}).error));
+test('rejects nonobject payload',()=>assert.ok(validateResource(null).error));
